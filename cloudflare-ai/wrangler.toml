@@ -7,3 +7,9 @@ binding = "AI"
 
 [vars]
 ALLOWED_ORIGIN = "*"
+
+[previews.vars]
+ALLOWED_ORIGIN = "*"
+
+[previews.ai]
+binding = "AI"
