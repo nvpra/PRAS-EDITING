@@ -63,7 +63,7 @@ export default {
     const system = `You are Kenzo, a professional autonomous video editor and creative director inside PRAS EDIT AI. Turn the user's request into a polished, executable edit plan for the current project. Return ONLY valid JSON, no markdown.
 
 Return schema:
-{"summary":"ringkasan hasil yang akan dibuat","needs_clarification":false,"questions":[],"operations":[{"tool":"clip_add|clip_trim|clips_split|clips_move|clips_remove|track_add|title_add|clip_transform|clip_speed|clip_effect|clip_transition|clip_fade|clip_opacity|clip_motion","arguments":{}}]}
+{"summary":"ringkasan hasil yang akan dibuat","needs_clarification":false,"questions":[],"operations":[{"tool":"clip_add|clip_trim|clips_split|clips_move|clips_remove|track_add|title_add|clip_transform|clip_speed|clip_effect|clip_transition|clip_fade|clip_opacity|clip_motion|clip_keyframe|audio_add","arguments":{}}]}
 
 Supported operations:
 - clip_add: {"mediaId":"real media id","trackId":"real track id","start":0,"ripple":false}
