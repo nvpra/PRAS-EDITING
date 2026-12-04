@@ -36,10 +36,13 @@ import org.json.JSONObject
  * The bearer token is held only in this composable's transient state.
  */
 @Composable
-fun PrasAiPanel(view: ProjectView?, onClose: () -> Unit) {
+fun PrasAiPanel(view: ProjectView?, onClose: () -> Unit, onApply: (List<JSONObject>) -> Unit) {
     var token by remember { mutableStateOf("") }
     var instruction by remember { mutableStateOf("") }
     var planText by remember { mutableStateOf("") }
+    var pendingCommands by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var destructive by remember { mutableStateOf(false) }
+    var confirmation by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -86,6 +89,8 @@ fun PrasAiPanel(view: ProjectView?, onClose: () -> Unit) {
                         loading = true
                         errorText = ""
                         planText = ""
+                        pendingCommands = emptyList()
+                        confirmation = false
                         scope.launch {
                             try {
                                 val project = view?.let {
@@ -126,6 +131,10 @@ fun PrasAiPanel(view: ProjectView?, onClose: () -> Unit) {
                                     media = media,
                                 )
                                 planText = result.toString(2)
+                                val current = view ?: throw IllegalStateException("Proyek belum siap.")
+                                val prepared = PrasEditPlanAdapter.prepare(result, current)
+                                pendingCommands = prepared.commands
+                                destructive = prepared.destructive
                             } catch (error: Exception) {
                                 errorText = error.message ?: "Gagal menghubungi AI."
                             } finally {
@@ -151,6 +160,27 @@ fun PrasAiPanel(view: ProjectView?, onClose: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.secondary,
                 )
+                if (pendingCommands.isNotEmpty()) {
+                    if (destructive) {
+                        Text("Perhatian: rencana ini menghapus klip. Pastikan daftar klip sudah benar.", color = MaterialTheme.colorScheme.error)
+                    }
+                    if (!confirmation) {
+                        Button(onClick = { confirmation = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (destructive) "Tinjau dan konfirmasi penghapusan" else "Konfirmasi dan terapkan ke timeline")
+                        }
+                    } else {
+                        Text(if (destructive) "Konfirmasi akhir: klip akan dihapus. Lanjutkan?" else "Jalankan " + pendingCommands.size + " perubahan pada timeline?")
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            androidx.compose.material3.OutlinedButton(onClick = { confirmation = false }, modifier = Modifier.weight(1f)) { Text("Batal") }
+                            Button(onClick = {
+                                onApply(pendingCommands)
+                                pendingCommands = emptyList()
+                                confirmation = false
+                                planText = "Perintah dikirim ke editor. Periksa hasilnya pada timeline."
+                            }, modifier = Modifier.weight(1f)) { Text("Ya, terapkan") }
+                        }
+                    }
+                }
             }
         }
     }
