@@ -1,0 +1,15 @@
+name = "pras-editing2"
+main = "src/index.js"
+compatibility_date = "2026-12-04"
+
+[ai]
+binding = "AI"
+
+[vars]
+ALLOWED_ORIGIN = "*"
+
+[previews.vars]
+ALLOWED_ORIGIN = "*"
+
+[previews.ai]
+binding = "AI"
