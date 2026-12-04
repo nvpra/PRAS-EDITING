@@ -44,6 +44,9 @@ export default {
       return json({ ok: true, service: "PRAS EDIT AI", ai: Boolean(env.AI), model: MODEL }, 200, allowed === "*" ? "*" : origin);
     }
     if (request.method !== "POST" || url.pathname !== "/v1/edit-plan") {
+      if ((request.method === "GET" || request.method === "HEAD") && env.ASSETS) {
+        return env.ASSETS.fetch(request);
+      }
       return json({ error: "Not found" }, 404, allowed === "*" ? "*" : origin);
     }
     if (!env.AI) return json({ error: "Workers AI binding 'AI' is missing" }, 503, allowed === "*" ? "*" : origin);
