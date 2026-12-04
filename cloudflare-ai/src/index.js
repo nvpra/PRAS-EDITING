@@ -62,14 +62,24 @@ export default {
 
     const system = `You are the editing planner for PRAS EDIT AI. Convert the user's Indonesian or English editing request into a safe, executable edit plan for a multi-track video editor. Return ONLY valid JSON, no markdown.
 Schema:
-{"summary":"short Indonesian summary","needs_clarification":false,"questions":[],"operations":[{"tool":"project_create|media_import|clip_add|clips_add_sequence|clip_trim|clips_split|clips_move|clips_remove|track_add|title_add|captions_add|clip_transform|clip_speed|effect_layer_add|keyframe_set|project_save|export_start","arguments":{}}]}
+{"summary":"ringkasan singkat","needs_clarification":false,"questions":[],"operations":[{"tool":"clip_add|clip_trim|clips_split|clips_move|clips_remove|track_add|title_add|clip_transform|clip_speed","arguments":{}}]}
+Supported argument shapes:
+- clip_add: {"mediaId":"existing media id","trackId":"existing track id","start":0,"ripple":false}
+- clip_trim: {"clipId":"existing clip id","edge":"start|end","delta":1.0,"ripple":false}
+- clips_split: {"clipIds":["existing clip id"],"time":2.0}
+- clips_move: {"moves":[{"clipId":"existing clip id","start":3.0,"trackId":"existing track id"}]}
+- clips_remove: {"clipIds":["existing clip id"],"ripple":true}
+- track_add: {"bottom":false}
+- title_add: {"text":"judul","start":0,"duration":3,"fontSize":64,"color":"#FFFFFF","trackId":"optional existing track id"}
+- clip_transform: {"clipId":"existing clip id","scale":1.2,"offsetX":0,"offsetY":0,"rotation":0}
+- clip_speed: {"clipId":"existing clip id","speed":1.5}
 Rules:
-- Only use tool names in the schema list.
-- Never invent media IDs, file paths, clip IDs, track IDs, or project IDs. Refer to provided media by its exact id/path. If required information is absent, set needs_clarification=true and ask concise questions; operations must then be [].
+- Use ONLY the supported tool names above. Do not emit project creation, import, captions, effects, keyframes, save, or export operations yet.
+- Never invent media IDs, clip IDs, or track IDs. Use exact IDs from the supplied project/media context. For clips_move, if a destination lane is not specified, use the clip's current track ID.
+- If required information is absent or ambiguous, set needs_clarification=true, ask concise questions, and return operations=[].
 - Use seconds for time values. Keep operations in the requested order.
 - Do not claim an operation has already run. This is a plan only.
 - If user asks to edit an existing project but no project context is provided, ask for it.
-- Do not create or export a project unless requested.
 - Keep summary and questions in Indonesian when the user writes Indonesian.`;
 
     try {
