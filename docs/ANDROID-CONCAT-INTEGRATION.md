@@ -41,5 +41,6 @@ Work is isolated on branch `pras-edit-ai-android-integration`. The default `main
 - Confirmed: Concat Android source and Rust engine are already present in this repository.
 - Confirmed: Android editor bridge and JSON API path.
 - Confirmed: AI Worker health endpoint and token-protected edit-plan endpoint.
-- Not yet implemented: Android AI panel, authenticated network client, strict plan adapter, confirmation flow, and APK build/smoke test.
+- Added: `PrasEditAiClient.kt` for the Worker plan endpoint and `PrasAiPanel.kt` wired into the Android editor toolbar as **PRAS AI**. The panel accepts an instruction and a bearer token, sends a limited project snapshot (no local file paths), and displays the returned plan only.
+- Not yet implemented: secure user-session issuance (the panel currently needs the Worker bearer token entered by the user), strict plan adapter, edit confirmation/application, and APK build/smoke test.
 - The existing installed APK and deployed Worker have not been modified by this investigation.
