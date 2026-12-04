@@ -78,6 +78,7 @@ Rules:
           { role: "system", content: system },
           { role: "user", content: JSON.stringify({ instruction, media, project: body.project || null, preferences: body.preferences || {} }) },
         ],
+        chat_template_kwargs: { enable_thinking: false },
         max_tokens: 1800,
       });
       const plan = parseJson(extractText(result));
