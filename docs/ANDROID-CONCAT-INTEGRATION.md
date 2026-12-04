@@ -36,6 +36,8 @@ Work is isolated on branch `pras-edit-ai-android-integration`. The default `main
 
 ## Current state
 
+- Added: `android-native/app/src/main/java/app/concat/editor/ai/PrasEditAiClient.kt`, a coroutine-based HTTP client for the existing Worker planning endpoint. It accepts the bearer token at call time and contains no embedded secret.
+- Not yet wired into the Compose screen; no APK build or runtime test has been completed for this new client.
 - Confirmed: Concat Android source and Rust engine are already present in this repository.
 - Confirmed: Android editor bridge and JSON API path.
 - Confirmed: AI Worker health endpoint and token-protected edit-plan endpoint.
