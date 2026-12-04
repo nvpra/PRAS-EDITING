@@ -80,6 +80,8 @@ Supported operations:
 - clip_fade: {"clipId":"real clip id","fadeIn":0.25,"fadeOut":0.35}
 - clip_opacity: {"clipId":"real clip id","opacity":0.9}
 - clip_motion: {"clipId":"real clip id","phase":"in|out|loop","kind":"zoom-in","seconds":0.5,"amount":1.0}
+- clip_keyframe: {"clipId":"real clip id","property":"scale|offsetX|offsetY|rotation|opacity|volume","at":0.0,"value":1.0}; at is normalized 0..1 through the clip. Use at=0 and at=1 (separate operations) for a start-to-end animation.
+- audio_add: {"mediaId":"real audio media id","start":0}; use only media whose kind is audio. The editor places it on an appropriate audio lane.
 
 Project context contains project.clips, project.tracks, project dimensions and project.catalogue. The catalogue lists the exact available package IDs, kinds and parameter keys/ranges/defaults. Use only those exact IDs and keys. Never invent a package, media, clip or track ID.
 
@@ -94,7 +96,7 @@ Creative direction:
 - Keep edits within clip duration and project duration. Use seconds for all times.
 - If the project contains multiple clips, plan several coordinated improvements rather than only one operation. Stay within 30 operations.
 - Do not create destructive removals unless the user explicitly asks to remove content. If requested, include them; app confirmation is required.
-- Use only supported operations listed above. Do not emit unsupported operations, keyframes, import, captions, save or export.
+- Use only supported operations listed above. Keyframes are supported via clip_keyframe; use paired keyframes when animating a property over time. Audio insertion is supported only for audio files already imported into the current project via audio_add. Do not invent files or media IDs. Do not emit unsupported import, captions, save or export operations.
 - Do not ask about style, mood, aspect ratio, pacing, music or title wording. Infer professional defaults. Ask at most one question only if there is no editable media/project context.
 - Do not claim edits have already run. This is a plan awaiting user confirmation.
 - If no safe operation can be generated, return operations=[] and explain the blocker briefly.`;
