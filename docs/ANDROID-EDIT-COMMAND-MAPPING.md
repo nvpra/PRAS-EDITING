@@ -2,10 +2,12 @@
 
 This document records the verified integration contract before Android source changes.
 
-## Verified Android call path
+## Repository and Android call path
+
+The Concat Android source is already present in `nvpra/PRAS-EDITING` under `android-native/`; no additional fork or repository is needed. Work is isolated on `pras-edit-ai-android-integration`.
 
 - Compose editor obtains its `EditorViewModel`.
-- The view model owns `ConcatApi`.
+- The view model owns/uses `ConcatApi`.
 - `ConcatApi.request(JSONObject)` calls `EngineBridge.call(request.toString())` on `Dispatchers.IO`.
 - `ConcatApi.apply(path, command)` sends `{"method":"edit.apply","path":...,"command":...}`.
 - The native bridge reaches the Rust `concat-api`; this is the correct Android timeline control path.
@@ -15,8 +17,6 @@ This document records the verified integration contract before Android source ch
 Concat edit commands are JSON objects tagged by `op`; field names are camelCase; times are seconds; IDs are strings.
 
 The Rust `Command` enum uses `#[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]`.
-
-Verified useful operations include:
 
 | AI planner tool | Concat command | Notes |
 |---|---|---|
@@ -43,19 +43,19 @@ The planner's current tool names are not Concat command names. A strict adapter 
 2. Resolve media IDs, clip IDs, track IDs and effect IDs against the current project/catalogue.
 3. Reject unknown operations, unknown fields, non-finite numbers, negative/invalid ranges and unsupported combinations.
 4. Preview the plan and require confirmation before applying it.
-5. Apply one validated command at a time or a documented `batch`; refresh preview and state after changes.
-6. Save only when requested; confirm before export and show the output destination.
+5. Apply one validated command at a time or a documented batch; refresh preview and state after changes.
+6. Confirm before export and show the output destination.
 7. Keep an undo path available. Never auto-run destructive operations without confirmation.
 
 ## Blocking issue: Worker authentication
 
 The current PRAS EDIT AI Worker requires `Authorization: Bearer API_TOKEN`. That secret must NOT be embedded in an APK because it can be extracted.
 
-Before shipping an Android AI panel, add a secure user-authentication/session flow or a rate-limited public planning endpoint that exposes no privileged secrets. The existing Worker health endpoint is public; the edit-plan endpoint is not.
+Before shipping an Android AI panel, add a secure user-authentication/session flow or another server-side design that does not expose privileged secrets to the app. The existing Worker health endpoint is public; the edit-plan endpoint is not.
 
-## Current implementation status
+## Implementation status
 
 - Confirmed: Android engine bridge and Concat edit API.
 - Confirmed: exact command envelope and several command variants.
-- Not implemented: Android AI panel, network client, strict adapter, confirmation UI, session authentication, APK build.
-- Existing Concat app and deployed Worker remain unchanged.
+- Not implemented: Android AI panel, authenticated network client, strict adapter, confirmation UI, and APK build.
+- No separate Concat fork is needed: the source already exists in this repository.
