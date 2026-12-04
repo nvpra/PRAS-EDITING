@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// PRAS EDIT AI Android client.
+// PRAS Edit AI Android client.
 //
 // This client deliberately accepts the bearer token at call time. Do not
 // hard-code a Worker secret in the APK or commit one to the repository.
@@ -83,7 +83,7 @@ class PrasEditAiClient(
     }
 
     companion object {
-        const val DEFAULT_ENDPOINT = "https://c05b2971-pras-editing2.noviprasetyo05.workers.dev/v1/edit-plan"
+        const val DEFAULT_ENDPOINT = "https://pras-editing2.noviprasetyo05.workers.dev/v1/edit-plan"
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 90_000
         private const val MAX_INSTRUCTION = 12_000
