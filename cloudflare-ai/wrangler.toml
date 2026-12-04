@@ -1,0 +1,9 @@
+name = "pras-edit-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-04"
+
+[ai]
+binding = "AI"
+
+[vars]
+ALLOWED_ORIGIN = "*"
