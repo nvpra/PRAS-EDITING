@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.concat.editor.ai.PrasEditAiClient
 import app.concat.editor.api.ProjectView
+import app.concat.editor.api.PackageInfo
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -36,7 +37,7 @@ import org.json.JSONObject
  * The bearer token is held only in this composable's transient state.
  */
 @Composable
-fun PrasAiPanel(view: ProjectView?, onClose: () -> Unit, onApply: (List<JSONObject>) -> Unit) {
+fun PrasAiPanel(view: ProjectView?, onClose: () -> Unit, onLoadCatalogues: suspend () -> List<PackageInfo>, onApply: (List<JSONObject>) -> Unit) {
     var token by remember { mutableStateOf("") }
     var instruction by remember { mutableStateOf("") }
     var planText by remember { mutableStateOf("") }
@@ -93,6 +94,7 @@ fun PrasAiPanel(view: ProjectView?, onClose: () -> Unit, onApply: (List<JSONObje
                         confirmation = false
                         scope.launch {
                             try {
+                                val catalogue = onLoadCatalogues()
                                 val project = view?.let {
                                     JSONObject()
                                         .put("name", it.name)
@@ -117,6 +119,21 @@ fun PrasAiPanel(view: ProjectView?, onClose: () -> Unit, onApply: (List<JSONObje
                                             }
                                         })
                                 }
+                                project?.put("catalogue", JSONArray().apply {
+                                    catalogue.forEach { pack ->
+                                        put(JSONObject().put("id", pack.id).put("name", pack.name)
+                                            .put("kind", pack.kind).put("category", pack.category)
+                                            .put("description", pack.description)
+                                            .put("params", JSONArray().apply {
+                                                pack.params.forEach { param ->
+                                                    put(JSONObject().put("key", param.key).put("type", param.type)
+                                                        .put("min", param.min).put("max", param.max)
+                                                        .put("default", param.default)
+                                                        .put("values", JSONArray(param.values)))
+                                                }
+                                            }))
+                                    }
+                                })
                                 val media = view?.media?.map { item ->
                                     JSONObject()
                                         .put("id", item.id)
@@ -132,7 +149,7 @@ fun PrasAiPanel(view: ProjectView?, onClose: () -> Unit, onApply: (List<JSONObje
                                 )
                                 planText = result.toString(2)
                                 val current = view ?: throw IllegalStateException("Proyek belum siap.")
-                                val prepared = PrasEditPlanAdapter.prepare(result, current)
+                                val prepared = PrasEditPlanAdapter.prepare(result, current, catalogue)
                                 pendingCommands = prepared.commands
                                 destructive = prepared.destructive
                             } catch (error: Exception) {
