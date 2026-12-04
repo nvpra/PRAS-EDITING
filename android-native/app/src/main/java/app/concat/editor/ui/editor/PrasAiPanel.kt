@@ -115,7 +115,21 @@ fun PrasAiPanel(view: ProjectView?, onClose: () -> Unit, onLoadCatalogues: suspe
                                                     .put("kind", clip.kind.name)
                                                     .put("start", clip.start)
                                                     .put("duration", clip.duration)
-                                                    .put("sourceStart", clip.sourceStart))
+                                                    .put("sourceStart", clip.sourceStart)
+                                                    .put("scale", clip.scale)
+                                                    .put("offsetX", clip.offsetX)
+                                                    .put("offsetY", clip.offsetY)
+                                                    .put("rotation", clip.rotation)
+                                                    .put("opacity", clip.opacity)
+                                                    .put("volume", clip.volume)
+                                                    .put("speed", clip.speed)
+                                                    .put("fadeIn", clip.fadeIn)
+                                                    .put("fadeOut", clip.fadeOut)
+                                                    .put("keys", JSONArray().apply {
+                                                        clip.keys.forEach { (property, times) ->
+                                                            times.forEach { at -> put(JSONObject().put("property", property).put("at", at)) }
+                                                        }
+                                                    }))
                                             }
                                         })
                                 }
