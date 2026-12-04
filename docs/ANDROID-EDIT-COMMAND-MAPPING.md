@@ -56,6 +56,9 @@ Before shipping an Android AI panel, add a secure user-authentication/session fl
 ## Implementation status
 
 - Confirmed: Android engine bridge and Concat edit API.
-- Confirmed: exact command envelope and several command variants.
-- Not implemented: Android AI panel, authenticated network client, strict adapter, confirmation UI, and APK build.
+- Added: Worker client and the PRAS AI Compose panel in the Android editor toolbar.
+- Added: strict adapter for `clip_add`, `clip_trim`, `clips_split`, `clips_move`, `clips_remove`, `track_add`, `title_add`, `clip_transform`, and `clip_speed`. IDs are checked against the open project; unsupported operations are rejected.
+- Added: explicit review/confirmation before applying commands; deletion plans receive an additional warning. Validated commands are serialized through the existing editor change queue and refresh the project preview.
+- Updated: Worker planning prompt now emits only the operation subset currently supported by the Android adapter.
+- Not implemented: secure user-session issuance (the user must currently enter the Worker bearer token manually), APK build/device smoke test, and remaining operations such as captions/effects/export.
 - No separate Concat fork is needed: the source already exists in this repository.
