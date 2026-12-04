@@ -3,6 +3,7 @@ package app.concat.editor.ui.editor
 
 import app.concat.editor.api.Commands
 import app.concat.editor.api.ProjectView
+import app.concat.editor.api.PackageInfo
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -14,7 +15,7 @@ import org.json.JSONObject
 object PrasEditPlanAdapter {
     data class Prepared(val commands: List<JSONObject>, val destructive: Boolean)
 
-    fun prepare(plan: JSONObject, view: ProjectView): Prepared {
+    fun prepare(plan: JSONObject, view: ProjectView, catalogue: List<PackageInfo> = emptyList()): Prepared {
         if (plan.optBoolean("needs_clarification")) {
             val questions = plan.optJSONArray("questions")
             val questionText = if (questions == null || questions.length() == 0) {
@@ -31,6 +32,7 @@ object PrasEditPlanAdapter {
         val mediaIds = view.media.map { it.id }.toSet()
         val trackIds = view.tracks.map { it.id }.toSet()
         val clips = view.clips.associateBy { it.id }
+        val packages = catalogue.associateBy { it.id }
         val commands = mutableListOf<JSONObject>()
         var destructive = false
 
@@ -122,6 +124,71 @@ object PrasEditPlanAdapter {
                         "Transformasi klip tidak valid."
                     }
                     Commands.setClipTransform(clipId, scale, x, y, rotation)
+                }
+                "clip_effect" -> {
+                    val clipId = id(args, "clipId", clips.keys)
+                    val clip = clips.getValue(clipId)
+                    val packageId = args.optString("packageId")
+                    val pack = packages[packageId] ?: throw IllegalArgumentException("Efek '$packageId' tidak ada di katalog editor.")
+                    val field = if (clip.kind == app.concat.editor.api.ClipKind.Audio) "filters" else "videoEffects"
+                    require(pack.kind == "effect" || pack.kind == "filter" || (field == "filters" && pack.kind == "audio")) {
+                        "Paket yang dipilih bukan efek yang cocok untuk klip ini."
+                    }
+                    val params = JSONObject()
+                    pack.params.forEach { param -> params.put(param.key, param.default) }
+                    val supplied = args.optJSONObject("params")
+                    supplied?.keys()?.forEach { key ->
+                        val spec = pack.params.firstOrNull { it.key == key }
+                            ?: throw IllegalArgumentException("Parameter efek '$key' tidak dikenal.")
+                        val value = supplied.optDouble(key, Double.NaN)
+                        require(value.isFinite() && value in spec.min..spec.max) { "Nilai parameter '$key' di luar batas." }
+                        params.put(key, value)
+                    }
+                    val chain = (if (field == "filters") clip.filters else clip.videoEffects).map { it.raw }
+                    Commands.setChain(clipId, field, chain + JSONObject().put("id", packageId).put("params", params).put("enabled", true))
+                }
+                "clip_transition" -> {
+                    val packageId = args.optString("packageId")
+                    val pack = packages[packageId] ?: throw IllegalArgumentException("Transisi '$packageId' tidak ada di katalog editor.")
+                    require(pack.kind == "transition") { "Paket yang dipilih bukan transisi." }
+                    val clipId = id(args, "clipId", clips.keys)
+                    val clip = clips.getValue(clipId)
+                    val duration = finite(args, "duration", 0.1).coerceAtMost(clip.duration)
+                    val start = args.optDouble("start", (clip.start - duration / 2).coerceAtLeast(0.0))
+                    require(start.isFinite() && start >= 0.0) { "Posisi transisi tidak valid." }
+                    Commands.addTransitionClip(packageId, pack.name, start, duration)
+                }
+                "clip_fade" -> {
+                    val clipId = id(args, "clipId", clips.keys)
+                    val clip = clips.getValue(clipId)
+                    val fadeIn = args.optDouble("fadeIn", clip.fadeIn)
+                    val fadeOut = args.optDouble("fadeOut", clip.fadeOut)
+                    require(fadeIn.isFinite() && fadeOut.isFinite() && fadeIn >= 0.0 && fadeOut >= 0.0 &&
+                        fadeIn <= clip.duration / 2 && fadeOut <= clip.duration / 2) { "Durasi fade tidak valid." }
+                    Commands.updateClip(clipId, JSONObject().put("fadeIn", fadeIn).put("fadeOut", fadeOut))
+                }
+                "clip_opacity" -> {
+                    val clipId = id(args, "clipId", clips.keys)
+                    val opacity = args.optDouble("opacity", Double.NaN)
+                    require(opacity.isFinite() && opacity in 0.0..1.0) { "Opacity harus antara 0 dan 1." }
+                    Commands.updateClip(clipId, JSONObject().put("opacity", opacity))
+                }
+                "clip_motion" -> {
+                    val clipId = id(args, "clipId", clips.keys)
+                    val clip = clips.getValue(clipId)
+                    val phase = args.optString("phase")
+                    require(phase in setOf("in", "out", "loop")) { "Fase animasi tidak valid." }
+                    val kind = args.optString("kind")
+                    val allowed = if (phase == "loop")
+                        setOf("pulse", "heartbeat", "float", "wiggle", "sway", "jitter", "spin", "flicker", "breathe")
+                    else setOf("fade", "slide-left", "slide-right", "slide-up", "slide-down", "zoom-in", "zoom-out", "pop", "drop", "rise", "spin", "flip", "swing", "squash")
+                    require(kind in allowed) { "Jenis animasi tidak didukung." }
+                    val seconds = finite(args, "seconds", 0.1).coerceAtMost(if (phase == "loop") 4.0 else (clip.duration / 2).coerceAtMost(3.0))
+                    val motion = JSONObject(clip.motion?.toString() ?: "{}")
+                    val move = JSONObject().put("kind", kind).put("seconds", seconds)
+                    if (phase == "loop") move.put("amount", args.optDouble("amount", 1.0).coerceIn(0.1, 4.0))
+                    motion.put(phase, move)
+                    Commands.updateClip(clipId, JSONObject().put("motion", motion))
                 }
                 "title_add" -> {
                     val start = finite(args, "start")
