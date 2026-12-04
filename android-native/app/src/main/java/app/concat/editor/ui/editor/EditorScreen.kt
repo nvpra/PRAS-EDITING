@@ -395,7 +395,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
                                 Panel.Captions -> CaptionsSheet(captions, model, preferClip = selected?.id, onDismiss = close)
                                 Panel.Speech -> SpeechSheet(speech, model, onDismiss = close)
                                 Panel.Voiceover -> VoiceoverSheet(voiceover, model, onDismiss = close)
-                                Panel.Ai -> PrasAiPanel(view, close, model::applyAiCommands)
+                                Panel.Ai -> PrasAiPanel(view, close, model::aiCatalogues, model::applyAiCommands)
                                 null -> Unit
                             }
                         }
