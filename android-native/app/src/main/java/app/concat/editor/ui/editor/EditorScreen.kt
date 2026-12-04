@@ -109,7 +109,7 @@ import kotlinx.coroutines.delay
 private enum class Menu { Root, Audio, Text }
 
 /** A tool's options, open above the toolbar. */
-private enum class Panel { Speed, Volume, Opacity, Fade, Crop, Mask, Animation, TextNew, TextEdit, Effects, Filters, Transitions, Aspect, Background, Captions, Speech, Voiceover, Stickers, Cover }
+private enum class Panel { Speed, Volume, Opacity, Fade, Crop, Mask, Animation, TextNew, TextEdit, Effects, Filters, Transitions, Aspect, Background, Captions, Speech, Voiceover, Stickers, Cover, Ai }
 
 /** The panels that belong to the selected clip, closed when it is let go. */
 private val CLIP_PANELS = setOf(Panel.Speed, Panel.Volume, Panel.Opacity, Panel.Fade, Panel.Crop, Panel.Mask, Panel.Animation, Panel.TextEdit, Panel.Effects, Panel.Filters)
@@ -395,6 +395,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
                                 Panel.Captions -> CaptionsSheet(captions, model, preferClip = selected?.id, onDismiss = close)
                                 Panel.Speech -> SpeechSheet(speech, model, onDismiss = close)
                                 Panel.Voiceover -> VoiceoverSheet(voiceover, model, onDismiss = close)
+                                Panel.Ai -> PrasAiPanel(view, close, model::aiCatalogues, model::applyAiCommands)
                                 null -> Unit
                             }
                         }
@@ -646,6 +647,7 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
                     a.catalogue(Shelf.Effects, true)
                 },
                 Tool(ConcatIcons.Import, stringResource(R.string.common_media), onClick = a.addMedia),
+                Tool(ConcatIcons.Sparkle, "PRAS AI", active = panel == Panel.Ai, onClick = open(Panel.Ai)),
             )
             Menu.Audio -> listOf(
                 Tool(ConcatIcons.ChevronLeft, "") { a.setMenu(Menu.Root) },
