@@ -125,6 +125,35 @@ object PrasEditPlanAdapter {
                     }
                     Commands.setClipTransform(clipId, scale, x, y, rotation)
                 }
+                "clip_keyframe" -> {
+                    val clipId = id(args, "clipId", clips.keys)
+                    val property = args.optString("property")
+                    require(property in setOf("scale", "offsetX", "offsetY", "rotation", "opacity", "volume")) {
+                        "Properti keyframe tidak didukung."
+                    }
+                    val at = args.optDouble("at", Double.NaN)
+                    val value = args.optDouble("value", Double.NaN)
+                    require(at.isFinite() && at in 0.0..1.0 && value.isFinite()) {
+                        "Posisi atau nilai keyframe tidak valid."
+                    }
+                    when (property) {
+                        "scale" -> require(value in 0.1..10.0) { "Scale keyframe harus 0,1–10." }
+                        "opacity" -> require(value in 0.0..1.0) { "Opacity keyframe harus 0–1." }
+                        "volume" -> require(value in 0.0..4.0) { "Volume keyframe harus 0–4." }
+                        "offsetX", "offsetY" -> require(value in -5.0..5.0) { "Offset keyframe di luar batas." }
+                        "rotation" -> require(value in -3600.0..3600.0) { "Rotasi keyframe di luar batas." }
+                    }
+                    Commands.setClipKey(clipId, property, at, value)
+                }
+                "audio_add" -> {
+                    val mediaId = id(args, "mediaId", mediaIds)
+                    val item = view.media.first { it.id == mediaId }
+                    require(item.kind.equals("audio", ignoreCase = true)) {
+                        "Media yang dipilih bukan file audio."
+                    }
+                    val start = finite(args, "start")
+                    Commands.addClipsInSequence(listOf(mediaId), start)
+                }
                 "clip_effect" -> {
                     val clipId = id(args, "clipId", clips.keys)
                     val clip = clips.getValue(clipId)
