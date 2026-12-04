@@ -15,8 +15,14 @@ object PrasEditPlanAdapter {
     data class Prepared(val commands: List<JSONObject>, val destructive: Boolean)
 
     fun prepare(plan: JSONObject, view: ProjectView): Prepared {
-        require(!plan.optBoolean("needs_clarification")) {
-            plan.optJSONArray("questions")?.joinToString() ?: "AI membutuhkan klarifikasi."
+        if (plan.optBoolean("needs_clarification")) {
+            val questions = plan.optJSONArray("questions")
+            val questionText = if (questions == null || questions.length() == 0) {
+                "AI membutuhkan klarifikasi."
+            } else {
+                (0 until questions.length()).joinToString(" ") { questions.optString(it) }
+            }
+            throw IllegalArgumentException(questionText)
         }
         val operations = plan.optJSONArray("operations")
             ?: throw IllegalArgumentException("Rencana AI tidak memiliki daftar operasi.")
