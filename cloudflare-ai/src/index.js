@@ -1,0 +1,92 @@
+const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+
+const cors = (origin) => ({
+  "Access-Control-Allow-Origin": origin || "null",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Vary": "Origin",
+});
+
+function json(data, status, origin) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...cors(origin) },
+  });
+}
+
+function extractText(result) {
+  if (typeof result === "string") return result;
+  if (typeof result?.response === "string") return result.response;
+  if (typeof result?.result?.response === "string") return result.result.response;
+  const content = result?.choices?.[0]?.message?.content;
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) return content.map(x => x.text || "").join("");
+  return "";
+}
+
+function parseJson(text) {
+  const cleaned = text.trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "");
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("AI did not return a JSON object");
+  return JSON.parse(cleaned.slice(start, end + 1));
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    const allowed = env.ALLOWED_ORIGIN || "*";
+    if (allowed !== "*" && origin !== allowed) return json({ error: "Origin not allowed" }, 403, allowed);
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors(allowed === "*" ? "*" : origin) });
+
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/health") {
+      return json({ ok: true, service: "PRAS EDIT AI", ai: Boolean(env.AI), model: MODEL }, 200, allowed === "*" ? "*" : origin);
+    }
+    if (request.method !== "POST" || url.pathname !== "/v1/edit-plan") {
+      return json({ error: "Not found" }, 404, allowed === "*" ? "*" : origin);
+    }
+    if (!env.AI) return json({ error: "Workers AI binding 'AI' is missing" }, 503, allowed === "*" ? "*" : origin);
+    if (!env.API_TOKEN) return json({ error: "Server API_TOKEN secret is not configured" }, 503, allowed === "*" ? "*" : origin);
+    if (request.headers.get("Authorization") !== `Bearer ${env.API_TOKEN}`) {
+      return json({ error: "Unauthorized" }, 401, allowed === "*" ? "*" : origin);
+    }
+
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Body must be valid JSON" }, 400, allowed === "*" ? "*" : origin); }
+    const instruction = String(body.instruction || "").trim();
+    const media = Array.isArray(body.media) ? body.media : [];
+    if (!instruction) return json({ error: "instruction is required" }, 400, allowed === "*" ? "*" : origin);
+    if (instruction.length > 12000) return json({ error: "instruction is too long (max 12000 characters)" }, 413, allowed === "*" ? "*" : origin);
+    if (media.length > 100) return json({ error: "maximum 100 media items" }, 400, allowed === "*" ? "*" : origin);
+
+    const system = `You are the editing planner for PRAS EDIT AI. Convert the user's Indonesian or English editing request into a safe, executable edit plan for a multi-track video editor. Return ONLY valid JSON, no markdown.
+Schema:
+{"summary":"short Indonesian summary","needs_clarification":false,"questions":[],"operations":[{"tool":"project_create|media_import|clip_add|clips_add_sequence|clip_trim|clips_split|clips_move|clips_remove|track_add|title_add|captions_add|clip_transform|clip_speed|effect_layer_add|keyframe_set|project_save|export_start","arguments":{}}]}
+Rules:
+- Only use tool names in the schema list.
+- Never invent media IDs, file paths, clip IDs, track IDs, or project IDs. Refer to provided media by its exact id/path. If required information is absent, set needs_clarification=true and ask concise questions; operations must then be [].
+- Use seconds for time values. Keep operations in the requested order.
+- Do not claim an operation has already run. This is a plan only.
+- If user asks to edit an existing project but no project context is provided, ask for it.
+- Do not create or export a project unless requested.
+- Keep summary and questions in Indonesian when the user writes Indonesian.`;
+
+    try {
+      const result = await env.AI.run(MODEL, {
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: JSON.stringify({ instruction, media, project: body.project || null, preferences: body.preferences || {} }) },
+        ],
+        max_tokens: 1800,
+      });
+      const plan = parseJson(extractText(result));
+      if (!Array.isArray(plan.operations) || typeof plan.summary !== "string") {
+        return json({ error: "AI response did not match edit-plan schema" }, 502, allowed === "*" ? "*" : origin);
+      }
+      return json({ ok: true, model: MODEL, plan }, 200, allowed === "*" ? "*" : origin);
+    } catch (error) {
+      return json({ error: "AI planning failed", detail: String(error?.message || error) }, 502, allowed === "*" ? "*" : origin);
+    }
+  },
+};
