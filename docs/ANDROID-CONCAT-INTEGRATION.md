@@ -1,32 +1,43 @@
 # Android Concat AI integration
 
-Status: investigation only. No APK changes have been made yet.
+Status: source inspection complete; implementation has not yet been built into an APK.
 
-## Verified from upstream Concat source
+## Repository layout verified
 
-- Android UI is a native Kotlin + Jetpack Compose application in `android-native/`.
-- Android edits are sent through `engine.EngineBridge`.
-- The native engine bridge wraps the generated UniFFI `EditorApi`.
-- The Android README documents one `EditorApi.call(json)` per request plus an events callback.
-- The desktop `concat-server` / MCP server is not the Android integration point.
-- The Android README says the fake in-memory bridge is used when native bindings are absent; a release build is expected to include the native engine.
+The existing `nvpra/PRAS-EDITING` repository already contains the Concat Android source and Rust engine. The Android app is under `android-native/`; the engine and API crates are under `src/crates/`. No separate fork or second repository is required for this integration.
 
-## Proposed integration
+Work is isolated on branch `pras-edit-ai-android-integration`. The default `main` branch is not changed.
 
-1. Add an AI command panel to the Android Compose UI.
-2. Send the user's natural-language instruction to the existing PRAS EDIT AI Worker.
-3. Validate the returned edit-plan JSON on-device.
-4. Translate only supported, validated operations into Concat `EditorApi.call(json)` requests.
-5. Read engine events/state and show the final result; require confirmation before destructive edits or export.
+## Verified Android call path
 
-## Important constraints
+- Native Android UI is Kotlin + Jetpack Compose.
+- The editor view model uses `ConcatApi`.
+- `ConcatApi` sends JSON requests through `EngineBridge.call(json)`.
+- The native bridge wraps the generated UniFFI `EditorApi`.
+- The desktop MCP server is not the Android integration point.
 
-- Never expose the Cloudflare Worker secret in the APK. Use a short-lived, scoped session/token design.
-- The Worker must not receive private media files unless the user explicitly chooses to upload them.
-- Do not assume operation names or JSON schemas: inspect `concat-api` and the Android bridge before implementing.
-- The upstream Concat source must be forked/copied into an account-owned repository before modifying its Android app.
-- Build and smoke-test an ARM64 APK before asking the user to install it.
+## Planned implementation
+
+1. Add an AI assistant panel to the Android Compose editor.
+2. Send only the user's editing instruction and non-sensitive project metadata to the PRAS EDIT AI Worker.
+3. Validate the returned plan against the currently opened project and Concat API.
+4. Show a human-readable preview of the proposed changes.
+5. Apply supported operations through Concat's own API, one validated operation at a time.
+6. Require explicit confirmation for destructive changes and export.
+7. Build and smoke-test an ARM64 APK with the real Rust engine before distributing it.
+
+## Security constraints
+
+- Never embed the Worker `API_TOKEN` or any other server secret in the APK.
+- The current Worker `/v1/edit-plan` endpoint requires a bearer token. A secure user session or another server-side authentication design must be implemented before the app can call it safely.
+- Do not upload private media files unless the user explicitly chooses to do so.
+- Never trust model-generated media, clip, track, project, or effect IDs; resolve them from the open project.
+- Reject unknown operations and invalid values before applying any edit.
 
 ## Current state
 
-This file is a technical work plan only. The existing Concat APK and deployed Worker are unchanged.
+- Confirmed: Concat Android source and Rust engine are already present in this repository.
+- Confirmed: Android editor bridge and JSON API path.
+- Confirmed: AI Worker health endpoint and token-protected edit-plan endpoint.
+- Not yet implemented: Android AI panel, authenticated network client, strict plan adapter, confirmation flow, and APK build/smoke test.
+- The existing installed APK and deployed Worker have not been modified by this investigation.
