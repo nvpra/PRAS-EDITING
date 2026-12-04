@@ -240,6 +240,16 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
 
     private suspend fun apply(command: JSONObject) = api.apply(path, command)
 
+    /** Applies a fully validated AI command list in sequence as one serialized editor job. */
+    fun applyAiCommands(commands: List<JSONObject>) {
+        if (commands.isEmpty()) return
+        change("PRAS AI") {
+            var latest: ProjectView? = null
+            commands.forEach { command -> latest = apply(command) }
+            latest
+        }
+    }
+
     /**
      * An edit another screen's model makes (captions placed, a file read
      * aloud): run in turn with every other edit, its reply shown and the
