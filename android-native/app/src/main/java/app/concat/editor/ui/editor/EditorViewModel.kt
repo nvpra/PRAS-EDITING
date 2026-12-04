@@ -21,6 +21,7 @@ import app.concat.editor.api.ClipKind
 import app.concat.editor.api.Commands
 import app.concat.editor.api.JobTracker
 import app.concat.editor.api.ProjectView
+import app.concat.editor.api.PackageInfo
 import app.concat.editor.api.ShapeCard
 import app.concat.editor.api.errorMessage
 import app.concat.editor.api.wasCancelled
@@ -239,6 +240,9 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
     }
 
     private suspend fun apply(command: JSONObject) = api.apply(path, command)
+
+    /** Available native effects, filters, audio effects and transitions for PRAS AI. */
+    suspend fun aiCatalogues(): List<PackageInfo> = withContext(Dispatchers.IO) { api.catalogue() }
 
     /** Applies a fully validated AI command list in sequence as one serialized editor job. */
     fun applyAiCommands(commands: List<JSONObject>) {
