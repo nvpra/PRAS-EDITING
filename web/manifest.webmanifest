@@ -1,0 +1,12 @@
+{
+  "name": "PRAS EDIT AI",
+  "short_name": "PRAS EDIT",
+  "description": "AI video editor",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090b12",
+  "theme_color": "#090b12",
+  "icons": []
+}
