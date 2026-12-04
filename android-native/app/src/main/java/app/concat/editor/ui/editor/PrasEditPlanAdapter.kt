@@ -83,11 +83,13 @@ object PrasEditPlanAdapter {
                     val validated = (0 until moves.length()).map { moveIndex ->
                         val move = moves.optJSONObject(moveIndex)
                             ?: throw IllegalArgumentException("Data pemindahan tidak valid.")
-                        Triple(
-                            id(move, "clipId", clips.keys),
-                            finite(move, "start"),
-                            id(move, "trackId", trackIds),
-                        )
+                        val clipId = id(move, "clipId", clips.keys)
+                        val trackId = if (move.has("trackId") && !move.isNull("trackId")) {
+                            id(move, "trackId", trackIds)
+                        } else {
+                            clips.getValue(clipId).trackId
+                        }
+                        Triple(clipId, finite(move, "start"), trackId)
                     }
                     Commands.moveClips(validated)
                 }
